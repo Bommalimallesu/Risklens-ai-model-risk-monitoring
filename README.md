@@ -44,9 +44,6 @@ Unlike a fixed-dataset demonstration, RiskLens API is designed to receive new ap
 
 ## 2. System Architecture
 
-
-## System Architecture
-
 ```mermaid
 flowchart TB
 
