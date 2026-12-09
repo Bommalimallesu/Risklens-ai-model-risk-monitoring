@@ -44,52 +44,120 @@ Unlike a fixed-dataset demonstration, RiskLens API is designed to receive new ap
 
 ## 2. System Architecture
 
-```text
-                 MULTIPLE CLIENT SYSTEMS
-              Bank Alpha | Bank Beta | Bank Gamma
-                            |
-                            v
-                  API KEY AUTHENTICATION
-                            |
-                            v
-                  FASTAPI APPLICATION
-                            |
-                            v
-                 LOAN APPLICATION SCORING
-                            |
-                            v
-                   CHAMPION ML MODEL
-                            |
-                            v
-                 RISK DECISION + SCORE
-                            |
-               +------------+------------+
-               |                         |
-               v                         v
-        SQLITE AUDIT STORE        ROLLING WINDOW
-               |                         |
-               |                   BACKGROUND MONITOR
-               |                         |
-               |             +-----------+-----------+
-               |             |           |           |
-               |             v           v           v
-               |            AUC         ECE          PSI
-               |             |           |           |
-               |             +-----------+-----------+
-               |                         |
-               |                  FAIRNESS CHECKS
-               |                         |
-               |                         v
-               |                  ALERT ENGINE
-               |                         |
-               |                         v
-               |                  WEBSOCKET PUSH
-               |                         |
-               +-------------------------+
-                                         |
-                                         v
-                             METRICS / SUMMARY / REPORTS
+
+## System Architecture
+
+```mermaid
+flowchart TB
+
+    subgraph CLIENT["1. CLIENT LAYER"]
+        direction LR
+        BANK_A["Bank Alpha"]
+        BANK_B["Bank Beta"]
+        BANK_C["Bank Gamma"]
+    end
+
+    subgraph SECURITY["2. SECURITY LAYER"]
+        AUTH["API Key Authentication"]
+        RATE["Rate Limiting"]
+        AUTH --> RATE
+    end
+
+    subgraph APPLICATION["3. APPLICATION LAYER"]
+        API["FastAPI Application"]
+        INGEST["Loan Application Ingestion"]
+        VALIDATE["Request Validation"]
+        API --> INGEST --> VALIDATE
+    end
+
+    subgraph ML["4. MACHINE LEARNING LAYER"]
+        MODEL["Champion ML Model"]
+        PREDICT["Risk Prediction"]
+        SCORE["Credit Risk Score"]
+        DECISION["Risk Decision"]
+        MODEL --> PREDICT --> SCORE --> DECISION
+    end
+
+    subgraph DATA["5. DATA LAYER"]
+        STORE[("SQLite Audit Store")]
+        WINDOW[("Rolling Application Window")]
+    end
+
+    subgraph MONITORING["6. MODEL MONITORING LAYER"]
+        MONITOR["Background Monitoring Engine"]
+
+        subgraph METRICS["MODEL PERFORMANCE METRICS"]
+            AUC["AUC"]
+            ECE["ECE"]
+            PSI["Population Stability Index (PSI)"]
+        end
+
+        FAIR["Fairness Monitoring"]
+        MONITOR --> AUC
+        MONITOR --> ECE
+        MONITOR --> PSI
+        AUC --> FAIR
+        ECE --> FAIR
+        PSI --> FAIR
+    end
+
+    subgraph ALERTING["7. ALERTING AND COMMUNICATION LAYER"]
+        ALERT["Alert Engine"]
+        WS["WebSocket Updates"]
+        ALERT --> WS
+    end
+
+    subgraph OUTPUT["8. OUTPUT AND REPORTING LAYER"]
+        METRIC_OUT["Live Metrics"]
+        SUMMARY["Risk Summary"]
+        REPORT["HTML / JSON Reports"]
+    end
+
+    BANK_A --> AUTH
+    BANK_B --> AUTH
+    BANK_C --> AUTH
+
+    RATE --> API
+    VALIDATE --> MODEL
+    DECISION --> STORE
+    DECISION --> WINDOW
+
+    WINDOW --> MONITOR
+    FAIR --> ALERT
+
+    STORE --> METRIC_OUT
+    WS --> METRIC_OUT
+    METRIC_OUT --> SUMMARY
+    SUMMARY --> REPORT
+
+    classDef client fill:#dbeafe,stroke:#2563eb,color:#1e3a8a,stroke-width:2px
+    classDef security fill:#fef3c7,stroke:#d97706,color:#78350f,stroke-width:2px
+    classDef application fill:#dcfce7,stroke:#16a34a,color:#14532d,stroke-width:2px
+    classDef ml fill:#ffedd5,stroke:#ea580c,color:#7c2d12,stroke-width:2px
+    classDef data fill:#e0e7ff,stroke:#4f46e5,color:#312e81,stroke-width:2px
+    classDef monitoring fill:#f3e8ff,stroke:#9333ea,color:#581c87,stroke-width:2px
+    classDef alerting fill:#fee2e2,stroke:#dc2626,color:#7f1d1d,stroke-width:2px
+    classDef output fill:#ccfbf1,stroke:#0f766e,color:#134e4a,stroke-width:2px
+
+    class BANK_A,BANK_B,BANK_C client
+    class AUTH,RATE security
+    class API,INGEST,VALIDATE application
+    class MODEL,PREDICT,SCORE,DECISION ml
+    class STORE,WINDOW data
+    class MONITOR,AUC,ECE,PSI,FAIR monitoring
+    class ALERT,WS alerting
+    class METRIC_OUT,SUMMARY,REPORT output
+
+    style CLIENT stroke:#2563eb,stroke-width:2px
+    style SECURITY stroke:#d97706,stroke-width:2px
+    style APPLICATION stroke:#16a34a,stroke-width:2px
+    style ML stroke:#ea580c,stroke-width:2px
+    style DATA stroke:#4f46e5,stroke-width:2px
+    style MONITORING stroke:#9333ea,stroke-width:2px
+    style ALERTING stroke:#dc2626,stroke-width:2px
+    style OUTPUT stroke:#0f766e,stroke-width:2px
 ```
+
 
 ### Architecture components
 
